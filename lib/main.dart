@@ -1,10 +1,10 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:math';
 import 'models/article.dart';
 import 'article_detail_screen.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -41,6 +41,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<Article> _articles = [];
   bool _isLoading = true;
+  bool _showErrorBanner = false;
 
   @override
   void initState() {
@@ -48,85 +49,103 @@ class _HomeScreenState extends State<HomeScreen> {
     fetchArticles();
   }
 
-  Future<void> fetchArticles() async {
+  Future<void> fetchArticles({bool isRetry = false}) async {
     setState(() {
       _isLoading = true;
+      _showErrorBanner = false;
     });
 
     // 2 second ka wait
     await Future.delayed(const Duration(seconds: 2));
 
     Random random = Random();
-    bool shouldFail = random.nextBool(); // 50% chance error
+    // Agar Retry ho raha hai, to error nahi aayega (false)
+    bool shouldFail = isRetry ? false : random.nextBool();
 
     if (shouldFail) {
       setState(() {
         _isLoading = false;
+        _showErrorBanner = true;
       });
-      // Error popup dikhayein
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Network Error'),
-          content: const Text('Failed to load articles. Please check your internet connection.'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                fetchArticles(); // Dobara try karein
-              },
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
-      );
     } else {
-      // Agar error nahi aaya to data load karein
       final String jsonString = await rootBundle.loadString('assets/articles.json');
       final List<dynamic> jsonList = jsonDecode(jsonString) as List<dynamic>;
 
       setState(() {
         _articles = jsonList.map((item) => Article.fromJson(item as Map<String, dynamic>)).toList();
         _isLoading = false;
+        _showErrorBanner = false;
       });
     }
   }
 
   @override
-
   Widget build(BuildContext context) {
-return Scaffold(
-  appBar: AppBar(
-    title: const Text('Roshan News'),
-    actions: [
-      IconButton(
-        icon: const Icon(Icons.refresh),
-        onPressed: () {
-          fetchArticles();
-        },
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Roshan News'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              fetchArticles();
+            },
+          ),
+        ],
       ),
-    ],
-  ),
-body: _isLoading
-? const Center(child: CircularProgressIndicator())
-: RefreshIndicator(
-onRefresh: fetchArticles,
-child: ListView.builder(
-itemCount: _articles.length,
-itemBuilder: (context, index) {
-return ListTile(
-title: Text(_articles[index].title),
-onTap: () {
-Navigator.pushNamed(
-context,
-'/detail',
-arguments: _articles[index],
-);
-},
-);
-},
-),
-),
-);
+      body: Column(
+        children: [
+          // 1. Error Banner
+          if (_showErrorBanner)
+            Container(
+              width: double.infinity,
+              color: Colors.red,
+              padding: const EdgeInsets.all(8.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Failed to load articles.',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      fetchArticles(isRetry: true); // Retry
+                    },
+                    child: const Text(
+                      'Retry',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          // 2. List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+              onRefresh: () => fetchArticles(),
+              child: ListView.builder(
+                itemCount: _articles.length,
+                itemBuilder: (context, index) {
+                  return ListTile(
+                    title: Text(_articles[index].title),
+                    onTap: () {
+                      Navigator.pushNamed(
+                        context,
+                        '/detail',
+                        arguments: _articles[index],
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
