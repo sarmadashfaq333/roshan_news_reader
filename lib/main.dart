@@ -5,7 +5,14 @@ import 'dart:math';
 import 'package:provider/provider.dart'; // Naya import
 import 'models/article.dart';
 import 'article_detail_screen.dart';
-import 'theme_notifier.dart'; // Naya import
+class ThemeNotifier extends ChangeNotifier {
+  bool isDark = false;
+
+  void toggleTheme() {
+    isDark = !isDark;
+    notifyListeners();
+  }
+}
 
 void main() {
   runApp(
