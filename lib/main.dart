@@ -2,17 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:math';
-import 'package:provider/provider.dart'; // Naya import
+import 'package:provider/provider.dart';
 import 'models/article.dart';
 import 'article_detail_screen.dart';
-class ThemeNotifier extends ChangeNotifier {
-  bool isDark = false;
-
-  void toggleTheme() {
-    isDark = !isDark;
-    notifyListeners();
-  }
-}
 
 void main() {
   runApp(
@@ -21,6 +13,16 @@ void main() {
       child: const MyApp(),
     ),
   );
+}
+
+// ThemeNotifier class ab yahin hai, alag file ki zaroorat nahi
+class ThemeNotifier extends ChangeNotifier {
+  bool isDark = false;
+
+  void toggleTheme() {
+    isDark = !isDark;
+    notifyListeners();
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -106,14 +108,12 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Roshan News'),
         actions: [
-          // Switch (Sun/Moon)
           Switch(
             value: themeNotifier.isDark,
             onChanged: (value) {
               themeNotifier.toggleTheme();
             },
           ),
-          // Refresh Button
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
