@@ -2,11 +2,18 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:math';
+import 'package:provider/provider.dart'; // Naya import
 import 'models/article.dart';
 import 'article_detail_screen.dart';
+import 'theme_notifier.dart'; // Naya import
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (context) => ThemeNotifier(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -14,12 +21,20 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeNotifier = Provider.of<ThemeNotifier>(context);
     return MaterialApp(
       title: 'Roshan News Reader',
       theme: ThemeData(
         colorSchemeSeed: Colors.blue,
         useMaterial3: true,
+        brightness: Brightness.light,
       ),
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.blue,
+        useMaterial3: true,
+        brightness: Brightness.dark,
+      ),
+      themeMode: themeNotifier.isDark ? ThemeMode.dark : ThemeMode.light,
       routes: {
         '/detail': (context) {
           final article = ModalRoute.of(context)!.settings.arguments as Article;
@@ -55,11 +70,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _showErrorBanner = false;
     });
 
-    // 2 second ka wait
     await Future.delayed(const Duration(seconds: 2));
 
     Random random = Random();
-    // Agar Retry ho raha hai, to error nahi aayega (false)
     bool shouldFail = isRetry ? false : random.nextBool();
 
     if (shouldFail) {
@@ -81,10 +94,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeNotifier = Provider.of<ThemeNotifier>(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Roshan News'),
         actions: [
+          // Switch (Sun/Moon)
+          Switch(
+            value: themeNotifier.isDark,
+            onChanged: (value) {
+              themeNotifier.toggleTheme();
+            },
+          ),
+          // Refresh Button
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
@@ -95,7 +117,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: Column(
         children: [
-          // 1. Error Banner
           if (_showErrorBanner)
             Container(
               width: double.infinity,
@@ -110,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   TextButton(
                     onPressed: () {
-                      fetchArticles(isRetry: true); // Retry
+                      fetchArticles(isRetry: true);
                     },
                     child: const Text(
                       'Retry',
@@ -120,8 +141,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-
-          // 2. List
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
